@@ -218,6 +218,13 @@ label{font-weight:600;font-size:15px}
       <div style="margin-top:12px"><label for="bkIn">Paste a backup code to restore</label><textarea id="bkIn" rows="3" spellcheck="false" placeholder="GT1…"></textarea></div>
       <div class="row" style="margin-top:8px"><button class="btn alt" id="bkLoad">Restore</button><span class="mute small" id="bkMsg"></span></div>
     </div>
+    <div class="card" style="margin-top:14px">
+      <h3>Sync between devices</h3>
+      <p class="mute small">Keeps phone and computer in step by saving your progress to a private gist in your own GitHub account. Make a token at <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=Greek%20Tutor%20sync" style="color:var(--blue2)">github.com/settings/tokens</a> with only the <b>gist</b> box ticked, then paste the same token on each device. It stays on the device and never goes in backups.</p>
+      <div style="margin-top:10px"><label for="ghTok">GitHub token</label><input id="ghTok" type="text" autocomplete="off" spellcheck="false" placeholder="ghp_…"></div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="syncSave">Save and sync</button><button class="btn alt" id="syncNow">Sync now</button><button class="btn alt" id="syncOff">Turn off</button></div>
+      <p class="note" id="syncMsg">Sync is off.</p>
+    </div>
   </section>
 
   <section id="v-tutor">
@@ -305,7 +312,9 @@ const LS='greek-tutor-v1';
 try{const raw=localStorage.getItem(LS);if(raw)S=Object.assign(blank(),JSON.parse(raw))}catch(e){}
 
 function save(){
+  S.updated=Date.now();
   try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+  if(typeof queueSync==='function')queueSync();
 }
 function earn(xp){
   const t=today();S.days[t]=(S.days[t]||0)+xp;
@@ -385,7 +394,7 @@ function renderReview(){
 function grade(g){
   const {c,isNew}=cur;const r=S.srs[c.g]||{box:0};
   r.box=g===0?0:g===1?Math.max(1,r.box):Math.min(6,r.box+1);
-  r.due=addDays(today(),g===0?0:GAPS[r.box]);if(g===0)r.miss=(r.miss||0)+1;
+  r.due=addDays(today(),g===0?0:GAPS[r.box]);r.t=Date.now();if(g===0)r.miss=(r.miss||0)+1;
   S.srs[c.g]=r;if(isNew)S.newToday.n++;
   cur=null;earn(g===0?1:g===1?2:3);renderReview();
 }
@@ -549,6 +558,59 @@ $('#bkLoad').onclick=()=>{
   S=Object.assign(blank(),d);save();cur=null;Q=null;fillSettings();renderStats();renderLog();b.dataset.sure='';b.textContent='Restore';$('#bkIn').value='';$('#bkMsg').textContent='Restored.';toast('Progress restored')
 };
 
+/* ---------- sync via a private GitHub gist ---------- */
+const TK='greek-tutor-gh',GK='greek-tutor-gist',GDESC='Greek Tutor progress (synced by the Greek Tutor app)',GFILE='greek-tutor-progress.json';
+const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},lsSet=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
+let syncing=false,syncAgain=false;
+const gh=async(path,opt={})=>{const r=await fetch('https://api.github.com'+path,{...opt,headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+lsGet(TK),'X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}});if(!r.ok)throw Object.assign(new Error('gh '+r.status),{status:r.status});return r.status===204?null:r.json()};
+function merge(a,b){ // combine two progress records, keeping the newest of each part
+  const out=Object.assign(blank(),(a.updated||0)>=(b.updated||0)?a:b);
+  const srs={...a.srs};for(const [k,v] of Object.entries(b.srs||{})){const x=srs[k];if(!x||(v.t||0)>(x.t||0)||(!v.t&&!x.t&&(v.box||0)>(x.box||0)))srs[k]=v}
+  const days={...a.days};for(const [d,x] of Object.entries(b.days||{}))days[d]=Math.max(days[d]||0,x);
+  const custom=[...(a.custom||[])];for(const c of b.custom||[])if(!custom.some(x=>x.g===c.g))custom.push(c);
+  const late=(a.last||'')>=(b.last||'')?a:b;
+  return Object.assign(out,{srs,days,custom,last:late.last,streak:late.streak,updated:Math.max(a.updated||0,b.updated||0)});
+}
+async function findGist(){
+  const id=lsGet(GK);if(id){try{await gh('/gists/'+id);return id}catch(e){if(e.status!==404)throw e}}
+  for(let page=1;page<=5;page++){const list=await gh('/gists?per_page=100&page='+page);const g=list.find(x=>x.description===GDESC&&x.files[GFILE]);if(g){lsSet(GK,g.id);return g.id}if(list.length<100)break}
+  return '';
+}
+async function syncNow(quiet){
+  if(!lsGet(TK)){$('#syncMsg').textContent='Sync is off.';return}
+  if(!navigator.onLine){$('#syncMsg').textContent='Offline. Will sync when you’re back online.';return}
+  if(syncing){syncAgain=true;return}
+  syncing=true;$('#syncMsg').textContent='Syncing…';
+  try{
+    let id=await findGist();
+    if(id){
+      const g=await gh('/gists/'+id);const f=g.files[GFILE];let remote=null;
+      try{remote=JSON.parse(f.truncated?await (await fetch(f.raw_url)).text():f.content)}catch(e){}
+      const before=JSON.stringify(S);
+      if(remote&&remote.srs)S=merge(S,remote);
+      try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+      if(JSON.stringify(S)!==before){cur=null;fillSettings();renderStats();renderLog();if(curView==='cards')renderReview()}
+      if(!remote||JSON.stringify(remote)!==JSON.stringify(S))await gh('/gists/'+id,{method:'PATCH',body:JSON.stringify({files:{[GFILE]:{content:JSON.stringify(S)}}})});
+    }else{
+      const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:GDESC,public:false,files:{[GFILE]:{content:JSON.stringify(S)}}})});lsSet(GK,g.id);
+    }
+    const t=new Date();$('#syncMsg').textContent='Synced at '+t.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'.';
+    $('#saved').textContent='Synced';
+  }catch(e){
+    $('#syncMsg').textContent=e.status===401?'GitHub refused that token. Make a new one with the gist box ticked.':e.status===403||e.status===404?'That token can’t use gists. Tick the gist box when you make it.':'Couldn’t sync just now. It will try again.';
+    if(!quiet)toast('Sync didn’t work');
+  }
+  syncing=false;if(syncAgain){syncAgain=false;syncNow(true)}
+}
+function queueSync(){if(!lsGet(TK))return;clearTimeout(queueSync.t);queueSync.t=setTimeout(()=>syncNow(true),4000)}
+function loadSync(){const t=lsGet(TK);$('#ghTok').value=t?t.slice(0,7)+'…'+t.slice(-4):'';$('#ghTok').dataset.set=t?'1':'';if(!t)$('#syncMsg').textContent='Sync is off.'}
+$('#ghTok').onfocus=e=>{if(e.target.dataset.set){e.target.value='';e.target.dataset.set=''}};
+$('#syncSave').onclick=()=>{const t=$('#ghTok').value.trim();if(!t&&lsGet(TK)){syncNow();return}if(!/^(ghp_|github_pat_|gho_)/.test(t)){toast('That doesn’t look like a GitHub token');return}lsSet(TK,t);loadSync();syncNow()};
+$('#syncNow').onclick=()=>syncNow();
+$('#syncOff').onclick=()=>{lsSet(TK,'');lsSet(GK,'');loadSync();toast('Sync turned off on this device')};
+addEventListener('online',()=>syncNow(true));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow(true);else if(lsGet(TK)&&navigator.onLine){clearTimeout(queueSync.t);syncNow(true)}});
+
 /* ---------- install ---------- */
 let deferred=null;
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
@@ -563,7 +625,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 addEventListener('online',()=>$('#saved').textContent='Saved on this phone');addEventListener('offline',()=>$('#saved').textContent='Offline · saved on this phone');
 
 /* ---------- boot ---------- */
-fillSettings();renderStats();route();loadKey();
+fillSettings();renderStats();route();loadKey();loadSync();syncNow(true);
 if(!navigator.onLine)$('#saved').textContent='Offline · saved on this phone';
 }
 </script>
