@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Greek Tutor</title>
+<meta name="theme-color" content="#0f5cad">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Greek">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, encouraging coach; short lines, never a lecture.
+   IDEA: a whitewashed island house with an Aegean-blue door: blue band on top, white rooms below.
+   PICTURE: the word of the day set huge on the blue band, over drawn waves; the working tools sit right under it.
+   COLOUR and TYPE: Aegean blue #0f5cad dominant, whitewash support, bougainvillea #d6337a accent; Commissioner (drawn with Greek in mind).
+   LAYOUT: one column up to 820px; tab bar pinned to the bottom on phones, top on wide screens. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#08182e);--ink:light-dark(#0c1f38,#eaf2fc);--soft:light-dark(#eef4fb,#10274a);
+--line:light-dark(#d5e2f2,#1d3a63);--mute:light-dark(#4b5f7a,#9fb4d3);
+--blue:#0f5cad;--blue2:light-dark(#0f5cad,#3f8ae0);--sea:light-dark(#0f5cad,#0b3f7c);--pink:#d6337a;--pink2:light-dark(#b8215f,#ff6aa6);
+--ok:light-dark(#18794e,#4cc38a);--bad:light-dark(#b42318,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Commissioner,"Segoe UI",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.wrap{max-width:820px;margin:0 auto;padding:0 max(4vw,16px)}
+h1,h2,h3{font-weight:800;line-height:1.1;margin:0;text-wrap:balance}
+h2{font-size:clamp(26px,5vw,34px)}
+h3{font-size:19px;font-weight:700}
+p{margin:.4em 0}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+.gr{font-weight:700;letter-spacing:.01em}
+
+/* hero band */
+.hero{background:var(--sea);color:#fff;position:relative;overflow:hidden;padding:calc(18px + env(safe-area-inset-top)) 0 64px}
+.hero .top{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px}
+.brand{font-weight:800;font-size:18px}
+.saved{font-size:13px;opacity:.85;text-align:end}
+.wotd{margin:28px 0 6px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.wotd .w{font-size:clamp(44px,12vw,88px);font-weight:800;line-height:1}
+.wotd .m{font-size:20px;opacity:.92}
+.hero .lab{font-size:14px;opacity:.85}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:22px}
+.stat{background:rgba(255,255,255,.12);border-radius:14px;padding:10px 12px}
+.stat b{display:block;font-size:clamp(22px,5vw,30px);line-height:1.1}
+.stat span{font-size:13px;opacity:.9}
+.waves{position:absolute;left:0;right:0;bottom:-2px;width:100%;height:56px;display:block}
+.spk{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:var(--pink);color:#fff;display:grid;place-items:center}
+.spk svg{width:22px;height:22px}
+.spk.sm{width:38px;height:38px;background:var(--soft);color:var(--blue2)}
+.spk.sm svg{width:18px;height:18px}
+
+/* nav */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav .in{max-width:820px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 9px;text-decoration:none;color:var(--mute);font-size:12.5px;font-weight:600;min-height:56px}
+nav button svg{width:24px;height:24px}
+nav button[aria-current=page]{color:var(--pink2)}
+@media(min-width:900px){body{padding-bottom:0}nav{position:sticky;top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--line)}nav button{flex-direction:row;justify-content:center;gap:8px;font-size:15px;min-height:52px}}
+
+main section{display:none;padding:28px 0 40px}
+main section.on{display:block}
+.card{background:var(--soft);border-radius:18px;padding:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{min-height:46px;padding:10px 18px;border-radius:12px;border:0;background:var(--blue2);color:#fff;font-weight:700}
+.btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.pink{background:var(--pink)}
+.btn:disabled{opacity:.5;cursor:default}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chip{flex:none;min-height:40px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:transparent;font-weight:600;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input[type=text],input[type=number],select,textarea{width:100%;min-height:46px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-size:16px}
+label{font-weight:600;font-size:15px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:520px){.grid2{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* home */
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:10px}
+.day{text-align:center;font-size:13px;color:var(--mute)}
+.day i{display:block;height:34px;border-radius:10px;background:var(--line);margin-top:4px;position:relative;overflow:hidden}
+.day i b{position:absolute;left:0;right:0;bottom:0;background:var(--pink)}
+.go{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0}
+.go button{border:0;font:inherit;text-align:start;width:100%;display:block;text-decoration:none;color:inherit;background:var(--soft);border-radius:16px;padding:16px;min-height:96px}
+.go button b{display:block;font-size:18px}
+.go button span{font-size:14px;color:var(--mute)}
+
+/* tutor */
+.log{display:flex;flex-direction:column;gap:10px;margin:16px 0;min-height:200px}
+.msg{max-width:88%;padding:12px 14px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.u{align-self:flex-end;background:var(--blue2);color:#fff;border-bottom-right-radius:4px}
+.msg.a{align-self:flex-start;background:var(--soft);border-bottom-left-radius:4px}
+.msg .tools{margin-top:6px;display:flex;gap:6px}
+.msg .tools button{border:0;background:transparent;color:var(--blue2);font-size:14px;font-weight:600;padding:6px 4px;min-height:36px}
+.composer{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));background:var(--bg);padding:10px 0;display:flex;gap:8px;align-items:flex-end}
+@media(min-width:900px){.composer{bottom:0}}
+.composer textarea{overflow-y:auto;scrollbar-width:none;min-height:48px;max-height:160px;resize:none}
+.composer .btn{flex:none}
+.empty{border:1.5px dashed var(--line);border-radius:16px;padding:18px;color:var(--mute)}
+
+/* flashcards */
+.flash{background:var(--sea);color:#fff;border-radius:22px;min-height:260px;padding:24px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:10px;position:relative;border:0;width:100%}
+.flash .f{font-size:clamp(34px,9vw,56px);font-weight:800;line-height:1.1}
+.flash .b{font-size:22px;opacity:.95}
+.flash .hint{font-size:14px;opacity:.8}
+.flash .spk{position:absolute;top:14px;right:14px}
+.grade{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.grade .btn{min-height:54px}
+.bad{background:var(--bad)!important;color:#fff}
+.okb{background:var(--ok)!important;color:#fff}
+.list{margin-top:18px;border-top:1px solid var(--line)}
+.li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.dots{display:flex;gap:3px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.dots i.f{background:var(--pink)}
+
+/* quiz */
+.q{font-size:clamp(30px,8vw,48px);font-weight:800;margin:10px 0 4px}
+.opts{display:grid;gap:10px;margin-top:14px}
+.opt{min-height:54px;text-align:start;padding:12px 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);font-size:17px;font-weight:600}
+.opt.right{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.wrong{background:var(--bad);border-color:var(--bad);color:#fff}
+.bar{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin-top:8px}.bar b{display:block;height:100%;background:var(--pink);transition:width .3s}
+
+/* alphabet */
+.abc{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:14px}
+.L{border:0;background:var(--soft);border-radius:16px;padding:12px 14px;text-align:start;min-height:120px;display:flex;flex-direction:column;gap:2px}
+.L .g{font-size:34px;font-weight:800;line-height:1.1;color:var(--blue2)}
+.L .n{font-size:14px;font-weight:700}
+.L .s{font-size:14px;color:var(--mute)}
+.L .e{font-size:14px;margin-top:auto}
+.note{font-size:14px;color:var(--mute);margin-top:12px}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="top"><span class="brand">Γεια! Greek Tutor</span><span class="saved" id="saved">Saved on this phone</span></div>
+    <div class="lab">Word of the day</div>
+    <div class="wotd"><span class="w gr" id="wotdG">καλημέρα</span><button class="spk" id="wotdS" aria-label="Hear it"></button></div>
+    <div class="m" id="wotdE">good morning</div>
+    <div class="stats">
+      <div class="stat"><b id="stStreak">0</b><span>day streak</span></div>
+      <div class="stat"><b id="stDue">0</b><span>cards due</span></div>
+      <div class="stat"><b id="stKnown">0</b><span>words known</span></div>
+      <div class="stat"><b id="stXp">0</b><span>XP today</span></div>
+    </div>
+  </div>
+  <svg class="waves" viewBox="0 0 1200 56" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 30 C150 10 300 50 450 30 S750 10 900 30 1100 50 1200 30 V56 H0Z" fill="rgba(255,255,255,.18)"/>
+    <path d="M0 40 C200 22 350 58 600 40 S950 22 1200 40 V56 H0Z" fill="var(--bg)"/>
+  </svg>
+</header>
+
+<nav aria-label="Sections"><div class="in" id="nav"></div></nav>
+
+<main class="wrap">
+  <section id="v-home">
+    <h2>Today’s practice</h2>
+    <p class="mute">Language Transfer teaches you to think your way into Greek. Use this to keep it alive between lessons: a few cards, a quiz, and a chat with your tutor.</p>
+    <div class="go">
+      <button type="button" data-go="cards"><b>Review cards</b><span id="goCards">Spaced repetition</span></button>
+      <button type="button" data-go="tutor"><b>Build sentences</b><span>With your Claude tutor</span></button>
+      <button type="button" data-go="quiz"><b>Quick quiz</b><span>10 questions, 2 minutes</span></button>
+      <button type="button" data-go="alphabet"><b>Alphabet &amp; sounds</b><span>Tap any letter to hear it</span></button>
+    </div>
+    <div class="card">
+      <h3>This week</h3>
+      <div class="week" id="week"></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h3>About you</h3>
+      <p class="mute small">Your tutor uses this to pitch sentences at the right level.</p>
+      <div class="grid2" style="margin-top:10px">
+        <div><label for="lvl">Level</label>
+          <select id="lvl">
+            <option value="new">Brand new to Greek</option>
+            <option value="lt-early">Language Transfer, early tracks</option>
+            <option value="lt-mid">Language Transfer, middle tracks</option>
+            <option value="lt-late">Language Transfer, finished or nearly</option>
+          </select></div>
+        <div><label for="track">Language Transfer track I’m on</label>
+          <input id="track" type="number" min="1" max="200" inputmode="numeric" placeholder="e.g. 12"></div>
+      </div>
+      <div style="margin-top:12px"><label for="goal">Daily goal (XP)</label>
+        <select id="goal"><option>20</option><option>40</option><option>60</option><option>100</option></select></div>
+      <p class="note">Typing Greeklish (kalimera) is fine everywhere.</p>
+    </div>
+    <div class="card" id="installCard" style="margin-top:14px" hidden>
+      <h3>Install on this phone</h3>
+      <p class="mute small" id="installHow">Add it to your home screen and it opens like an app, even with no signal.</p>
+      <button class="btn pink" id="installBtn" hidden style="margin-top:8px">Install app</button>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h3>Tutor setup</h3>
+      <p class="mute small">Flashcards, quiz and alphabet are free and work offline. The chat tutor calls Claude over the internet. To use it here, paste an Anthropic API key from <a href="https://console.anthropic.com/settings/keys" style="color:var(--blue2)">console.anthropic.com</a>. It’s pay-as-you-go, and a practice session costs pennies (less with Haiku). The key stays on this device only.</p>
+      <div style="margin-top:10px"><label for="apiKey">API key</label><input id="apiKey" type="text" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"></div>
+      <div style="margin-top:10px"><label for="model">Tutor model</label>
+        <select id="model"><option value="claude-opus-5-5">Claude Opus 5.5 (best)</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5 (cheaper)</option><option value="claude-haiku-5-5">Claude Haiku 5.5 (cheapest)</option></select></div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="keySave">Save key</button><button class="btn alt" id="keyClear">Remove key</button></div>
+      <p class="note">No key? The free version of the tutor runs inside Claude: <a href="https://claude.ai/artifact/F4uSVqL88CnH1PL9kGXtxr" style="color:var(--blue2)">open it on claude.ai</a>.</p>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h3>Move your progress</h3>
+      <p class="mute small">Copy a backup code here, then paste it into Greek Tutor on another device. Use it until automatic sync is set up.</p>
+      <div class="row" style="margin-top:10px"><button class="btn" id="bkCopy">Copy backup code</button></div>
+      <div style="margin-top:12px"><label for="bkIn">Paste a backup code to restore</label><textarea id="bkIn" rows="3" spellcheck="false" placeholder="GT1…"></textarea></div>
+      <div class="row" style="margin-top:8px"><button class="btn alt" id="bkLoad">Restore</button><span class="mute small" id="bkMsg"></span></div>
+    </div>
+  </section>
+
+  <section id="v-tutor">
+    <h2>Your tutor</h2>
+    <div class="chips" id="modes" role="group" aria-label="Tutor mode" style="margin-top:12px"></div>
+    <p class="mute small" id="modeHint"></p>
+    <div class="log" id="log" aria-live="polite"></div>
+    <div class="row" style="margin-bottom:6px"><button class="btn alt" id="newChat">Start over</button></div>
+    <form class="composer" id="composer">
+      <textarea id="inp" rows="1" placeholder="Type Greek or English" aria-label="Your message"></textarea>
+      <button class="btn pink" id="send" type="submit">Send</button>
+    </form>
+  </section>
+
+  <section id="v-cards">
+    <h2>Flashcards</h2>
+    <div class="row" style="margin:12px 0">
+      <div class="chips" id="dir" role="group" aria-label="Direction"></div>
+    </div>
+    <div id="review"></div>
+    <div class="card" style="margin-top:18px">
+      <h3>Add words</h3>
+      <div class="grid2" style="margin-top:10px">
+        <div><label for="addG">Greek</label><input id="addG" type="text" lang="el" placeholder="θάλασσα"></div>
+        <div><label for="addE">English</label><input id="addE" type="text" placeholder="sea"></div>
+      </div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="addBtn">Add card</button></div>
+      <div style="margin-top:16px"><label for="topic">Or ask Claude for 8 useful words on a topic</label>
+        <div class="row" style="margin-top:6px;flex-wrap:nowrap"><input id="topic" type="text" placeholder="at the bakery, weather, family…"><button class="btn pink" id="topicBtn" style="flex:none">Suggest</button></div>
+      </div>
+    </div>
+    <details style="margin-top:18px"><summary style="cursor:pointer;font-weight:700;min-height:44px;padding:10px 0">All cards (<span id="cnt">0</span>)</summary>
+      <input id="search" type="text" placeholder="Search" style="margin-top:6px">
+      <div class="list" id="allList"></div>
+    </details>
+  </section>
+
+  <section id="v-quiz">
+    <h2>Quick quiz</h2>
+    <div class="chips" id="qkind" role="group" aria-label="Quiz type" style="margin-top:12px"></div>
+    <div id="quizBox" style="margin-top:14px"></div>
+  </section>
+
+  <section id="v-alphabet">
+    <h2>Alphabet &amp; sounds</h2>
+    <p class="mute">Greek is spelled the way it sounds, once you know these. Tap a tile to hear the example word. The accent mark (ά) shows which syllable to stress.</p>
+    <h3 style="margin-top:18px">Letters</h3>
+    <div class="abc" id="abc"></div>
+    <h3 style="margin-top:24px">Letter pairs that make one sound</h3>
+    <div class="abc" id="pairs"></div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const addDays=(s,n)=>{const [y,m,d]=s.split('-').map(Number);const t=new Date(y,m-1,d+n);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------- starter deck ---------- */
+const DECK=[
+['γεια σου','hi / bye (to one friend)','Basics'],['γεια σας','hello (polite or to several)','Basics'],['καλημέρα','good morning','Basics'],['καλησπέρα','good evening','Basics'],['καληνύχτα','good night','Basics'],['ευχαριστώ','thank you','Basics'],['παρακαλώ','please / you’re welcome','Basics'],['ναι','yes','Basics'],['όχι','no','Basics'],['συγγνώμη','sorry / excuse me','Basics'],['εντάξει','OK','Basics'],['τι κάνεις;','how are you? (informal)','Basics'],['καλά','well, fine','Basics'],['με λένε…','my name is…','Basics'],['τα λέμε','see you','Basics'],
+['και','and','Little words'],['αλλά','but','Little words'],['ή','or','Little words'],['επίσης','also','Little words'],['πολύ','very / a lot','Little words'],['λίγο','a little','Little words'],['τώρα','now','Little words'],['μετά','after / later','Little words'],['εδώ','here','Little words'],['εκεί','there','Little words'],['πάντα','always','Little words'],['ποτέ','never','Little words'],['ίσως','maybe','Little words'],['μαζί','together','Little words'],['να','to (θέλω να… = I want to…)','Little words'],['δεν','not','Little words'],
+['τι;','what?','Questions'],['πού;','where?','Questions'],['πότε;','when?','Questions'],['πώς;','how?','Questions'],['γιατί;','why? / because','Questions'],['ποιος;','who?','Questions'],['πόσο κάνει;','how much is it?','Questions'],
+['θέλω','I want','Verbs'],['μπορώ','I can','Verbs'],['έχω','I have','Verbs'],['είμαι','I am','Verbs'],['είναι','he/she/it is; they are','Verbs'],['κάνω','I do / I make','Verbs'],['πάω','I go','Verbs'],['έρχομαι','I come','Verbs'],['ξέρω','I know','Verbs'],['καταλαβαίνω','I understand','Verbs'],['μιλάω','I speak','Verbs'],['τρώω','I eat','Verbs'],['πίνω','I drink','Verbs'],['βλέπω','I see','Verbs'],['αγοράζω','I buy','Verbs'],['μένω','I live / I stay','Verbs'],['δουλεύω','I work','Verbs'],['αγαπάω','I love','Verbs'],['μου αρέσει','I like (it pleases me)','Verbs'],['πρέπει να','I must / have to','Verbs'],['χρειάζομαι','I need','Verbs'],
+['σήμερα','today','Time'],['αύριο','tomorrow','Time'],['χθες','yesterday','Time'],['το πρωί','in the morning','Time'],['το βράδυ','in the evening','Time'],['η ώρα','the hour / time','Time'],
+['το νερό','water','Café & food'],['ο καφές','coffee','Café & food'],['το τσάι','tea','Café & food'],['η μπύρα','beer','Café & food'],['το κρασί','wine','Café & food'],['το ψωμί','bread','Café & food'],['το τυρί','cheese','Café & food'],['το ψάρι','fish','Café & food'],['νόστιμο','tasty','Café & food'],['τον λογαριασμό, παρακαλώ','the bill, please','Café & food'],['καλή όρεξη','enjoy your meal','Café & food'],['στην υγειά μας','cheers! (to our health)','Café & food'],
+['το σπίτι','house / home','Places & people'],['η θάλασσα','the sea','Places & people'],['η πόλη','the city / town','Places & people'],['ο δρόμος','the road / street','Places & people'],['ο φίλος','friend (male)','Places & people'],['η φίλη','friend (female)','Places & people'],['η δουλειά','work / job','Places & people'],['τα ελληνικά','Greek (the language)','Places & people'],
+['ένα','one','Numbers'],['δύο','two','Numbers'],['τρία','three','Numbers'],['τέσσερα','four','Numbers'],['πέντε','five','Numbers'],['έξι','six','Numbers'],['εφτά','seven','Numbers'],['οχτώ','eight','Numbers'],['εννιά','nine','Numbers'],['δέκα','ten','Numbers'],
+['δεν καταλαβαίνω','I don’t understand','Phrases'],['δεν ξέρω','I don’t know','Phrases'],['μιλάς αγγλικά;','do you speak English?','Phrases'],['πιο αργά, παρακαλώ','slower, please','Phrases'],['σιγά σιγά','slowly, little by little','Phrases'],['θέλω να πάω…','I want to go…','Phrases'],['τι σημαίνει…;','what does … mean?','Phrases']
+];
+const LETTERS=[['Α α','άλφα','a as in “father”','αέρας','air'],['Β β','βήτα','v','βιβλίο','book'],['Γ γ','γάμμα','soft throaty gh; before e/i sounds like y in “yes”','γάλα','milk'],['Δ δ','δέλτα','th as in “this”','δέκα','ten'],['Ε ε','έψιλον','e as in “bed”','ελιά','olive'],['Ζ ζ','ζήτα','z','ζάχαρη','sugar'],['Η η','ήτα','i as in “machine”','ήλιος','sun'],['Θ θ','θήτα','th as in “think”','θάλασσα','sea'],['Ι ι','γιώτα','i as in “machine”','ιστορία','history'],['Κ κ','κάπα','k','καφές','coffee'],['Λ λ','λάμδα','l','λεμόνι','lemon'],['Μ μ','μι','m','μέλι','honey'],['Ν ν','νι','n','νερό','water'],['Ξ ξ','ξι','ks','ξένος','stranger / foreign'],['Ο ο','όμικρον','o as in “lot”','ουρανός','sky'],['Π π','πι','p','πόλη','city'],['Ρ ρ','ρο','tapped r, like Spanish','ρολόι','clock'],['Σ σ ς','σίγμα','s (ς only at the end of a word)','σπίτι','house'],['Τ τ','ταυ','t','τυρί','cheese'],['Υ υ','ύψιλον','i as in “machine”','ύπνος','sleep'],['Φ φ','φι','f','φίλος','friend'],['Χ χ','χι','ch as in Scottish “loch”','χαρά','joy'],['Ψ ψ','ψι','ps','ψωμί','bread'],['Ω ω','ωμέγα','o as in “lot” (same as ο)','ώρα','hour']];
+const PAIRS=[['ου','oo as in “food”','πού','where?'],['αι','e as in “bed”','και','and'],['ει · οι · υι','i as in “machine”','είμαι','I am'],['αυ','av, or af before k, p, t, s…','αύριο','tomorrow'],['ευ','ev, or ef before k, p, t, s…','ευχαριστώ','thank you'],['μπ','b at the start, mb in the middle','μπύρα','beer'],['ντ','d at the start, nd in the middle','ντομάτα','tomato'],['γκ · γγ','g at the start, ng in the middle','γκρι','grey'],['τσ','ts as in “cats”','τσάι','tea'],['τζ','dz as in “adze”','τζάμι','window pane']];
+
+/* ---------- state ---------- */
+const blank=()=>({v:1,level:'lt-early',track:'',goal:20,custom:[],srs:{},days:{},streak:0,last:'',chats:{},newToday:{d:'',n:0}});
+let S=blank(),sampleFn=null;
+const allCards=()=>DECK.map(([g,e,c])=>({g,e,c})).concat(S.custom);
+const LS='greek-tutor-v1';
+try{const raw=localStorage.getItem(LS);if(raw)S=Object.assign(blank(),JSON.parse(raw))}catch(e){}
+
+function save(){
+  try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+}
+function earn(xp){
+  const t=today();S.days[t]=(S.days[t]||0)+xp;
+  if(S.last!==t){S.streak=S.last===addDays(t,-1)?S.streak+1:1;S.last=t}
+  const keep=Object.keys(S.days).sort().slice(-60);S.days=Object.fromEntries(keep.map(k=>[k,S.days[k]]));
+  save();renderStats();
+}
+
+/* ---------- speech ---------- */
+async function say(text){
+  try{const u=new SpeechSynthesisUtterance(text);u.lang='el-GR';u.rate=.85;const v=speechSynthesis.getVoices().find(v=>/^el/i.test(v.lang));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}
+  catch(e){toast('Audio isn’t available here')}
+  if(!speechSynthesis.getVoices().some(v=>/^el/i.test(v.lang))&&!say.warned){say.warned=1;toast('Tip: add a Greek voice in your phone’s speech settings')}
+}
+
+/* ---------- stats & home ---------- */
+const wotd=()=>{const t=today().replace(/-/g,'');const n=[...t].reduce((a,c)=>a*31+ +c,7);return DECK[n%DECK.length]};
+function dueList(){const t=today();return allCards().filter(c=>S.srs[c.g]&&S.srs[c.g].due<=t)}
+function renderStats(){
+  const t=today();
+  if(S.last&&S.last<addDays(t,-1))S.streak=0;
+  $('#stStreak').textContent=S.streak;
+  $('#stDue').textContent=dueList().length;
+  $('#stKnown').textContent=Object.values(S.srs).filter(x=>x.box>=3).length;
+  $('#stXp').textContent=(S.days[t]||0)+' / '+S.goal;
+  const names=['S','M','T','W','T','F','S'];
+  $('#week').innerHTML=[6,5,4,3,2,1,0].map(i=>{const d=addDays(t,-i);const x=S.days[d]||0;const [y,m,dd]=d.split('-').map(Number);const wd=new Date(y,m-1,dd).getDay();const h=Math.min(100,Math.round(x/S.goal*100));return `<div class="day">${names[wd]}<i title="${x} XP"><b style="height:${h}%"></b></i></div>`}).join('');
+  const due=dueList().length;$('#goCards').textContent=due?due+' due now':'Learn new words';
+}
+const [wg,we]=wotd();$('#wotdG').textContent=wg;$('#wotdE').textContent=we;
+$('#wotdS').innerHTML=SPK;$('#wotdS').onclick=()=>say(wg);
+function fillSettings(){$('#lvl').value=S.level;$('#track').value=S.track;$('#goal').value=String(S.goal)}
+$('#lvl').onchange=e=>{S.level=e.target.value;save()};
+$('#track').onchange=e=>{S.track=e.target.value;save()};
+$('#goal').onchange=e=>{S.goal=+e.target.value;save();renderStats()};
+
+/* ---------- nav ---------- */
+const VIEWS=[['home','Home','<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'],['tutor','Tutor','<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>'],['cards','Cards','<rect x="3" y="6" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/>'],['quiz','Quiz','<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h.01"/>'],['alphabet','Αβγ','<path d="M4 19l5-14 5 14M6 14h6M16 9h4l-4 10h4"/>']];
+$('#nav').innerHTML=VIEWS.map(([id,l,p])=>`<button type="button" data-go="${id}" data-v="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>${l}</button>`).join('');
+let curView='';
+document.addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a)return;const v=a.dataset.go;show(v);try{if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v)}catch(err){}});
+function route(){show((location.hash||'#home').slice(1))}
+function show(v){
+  const id=VIEWS.some(x=>x[0]===v)?v:'home';const changed=id!==curView;curView=id;
+  document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id==='v-'+id));
+  document.querySelectorAll('#nav button').forEach(a=>a.dataset.v===id?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  if(id==='cards')renderReview();if(id==='quiz'&&!Q)renderQuizStart();if(id==='tutor')renderLog();
+  if(changed&&id!=='home')window.scrollTo(0,document.querySelector('.hero').offsetHeight-8);if(changed&&id==='home')window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+
+/* ---------- flashcards (Leitner boxes) ---------- */
+const GAPS=[0,1,2,4,8,16,35];
+let dirMode='g2e',cur=null,shown=false;
+const dirs=[['g2e','Greek → English'],['e2g','English → Greek']];
+$('#dir').innerHTML=dirs.map(([k,l])=>`<button class="chip" data-k="${k}" aria-pressed="${k===dirMode}">${l}</button>`).join('');
+$('#dir').onclick=e=>{const b=e.target.closest('button');if(!b)return;dirMode=b.dataset.k;[...$('#dir').children].forEach(x=>x.setAttribute('aria-pressed',x===b));cur=null;renderReview()};
+function nextCard(){
+  const t=today();if(S.newToday.d!==t)S.newToday={d:t,n:0};
+  const due=shuffle(dueList());if(due.length)return{c:due[0],isNew:false};
+  if(S.newToday.n>=10)return null;
+  const fresh=allCards().find(c=>!S.srs[c.g]);return fresh?{c:fresh,isNew:true}:null;
+}
+function renderReview(){
+  const box=$('#review');
+  if(!cur){cur=nextCard();shown=false}
+  if(!cur){box.innerHTML=`<div class="empty"><b>All done for today.</b><br>Come back tomorrow for your next reviews, or add new words below. Brand-new cards are capped at 10 a day so reviews stay manageable.</div>`;renderAll();renderStats();return}
+  const {c,isNew}=cur;const front=dirMode==='g2e'?c.g:c.e,back=dirMode==='g2e'?c.e:c.g;
+  box.innerHTML=`<button class="flash" id="flip" aria-label="Show answer"><span class="hint">${isNew?'New word':'Review'} · ${esc(c.c||'My words')}</span><span class="f" ${dirMode==='g2e'?'lang="el"':''}>${esc(front)}</span>${shown?`<span class="b" ${dirMode==='e2g'?'lang="el"':''}>${esc(back)}</span>`:'<span class="hint">Tap to reveal. Say it out loud first.</span>'}</button>
+  <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="spk sm" id="cardSpk" aria-label="Hear the Greek">${SPK}</button></div>
+  ${shown?`<div class="grade"><button class="btn bad" data-g="0">Again</button><button class="btn alt" data-g="1">Hard</button><button class="btn okb" data-g="2">Got it</button></div>`:''}`;
+  $('#flip').onclick=()=>{shown=true;renderReview();if(dirMode==='e2g')say(c.g)};
+  $('#cardSpk').onclick=()=>say(c.g);
+  box.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>grade(+b.dataset.g));
+  renderAll();
+}
+function grade(g){
+  const {c,isNew}=cur;const r=S.srs[c.g]||{box:0};
+  r.box=g===0?0:g===1?Math.max(1,r.box):Math.min(6,r.box+1);
+  r.due=addDays(today(),g===0?0:GAPS[r.box]);if(g===0)r.miss=(r.miss||0)+1;
+  S.srs[c.g]=r;if(isNew)S.newToday.n++;
+  cur=null;earn(g===0?1:g===1?2:3);renderReview();
+}
+function renderAll(){
+  const q=($('#search').value||'').toLowerCase();const cards=allCards();$('#cnt').textContent=cards.length;
+  $('#allList').innerHTML=cards.filter(c=>!q||c.g.toLowerCase().includes(q)||c.e.toLowerCase().includes(q)).map(c=>{const b=(S.srs[c.g]||{}).box||0;return `<div class="li"><span class="gr" lang="el">${esc(c.g)}</span><span>${esc(c.e)}</span><span class="dots" title="Strength ${b} of 6">${[1,2,3,4,5,6].map(i=>`<i class="${i<=b?'f':''}"></i>`).join('')}</span></div>`}).join('');
+}
+$('#search').oninput=renderAll;
+function addCard(g,e,c){g=g.trim();e=e.trim();if(!g||!e)return false;if(allCards().some(x=>x.g===g))return false;S.custom.push({g,e,c:c||'My words'});S.srs[g]={box:0,due:today()};return true}
+$('#addBtn').onclick=()=>{if(addCard($('#addG').value,$('#addE').value)){$('#addG').value='';$('#addE').value='';save();toast('Added. It’s in today’s reviews.');cur=null;renderReview()}else toast('Fill both boxes, and skip words you already have')};
+
+/* ---------- Claude ---------- */
+function learnerProfile(){
+  const lv={new:'a complete beginner','lt-early':'a beginner working through the early tracks of the Language Transfer “Complete Greek” audio course','lt-mid':'a learner in the middle of the Language Transfer “Complete Greek” course','lt-late':'a learner who has finished or nearly finished the Language Transfer “Complete Greek” course'}[S.level];
+  const known=allCards().filter(c=>(S.srs[c.g]||{}).box>=2).map(c=>c.g).slice(0,80).join(', ');
+  const weak=allCards().filter(c=>(S.srs[c.g]||{}).miss>=2).map(c=>c.g).slice(0,20).join(', ');
+  return `The learner is ${lv}${S.track?` (currently on track ${S.track})`:''}. Words they know well: ${known||'few so far'}. Words they keep missing: ${weak||'none yet'}.`;
+}
+$('#topicBtn').onclick=async()=>{
+  const topic=$('#topic').value.trim();if(!topic){toast('Type a topic first');return}
+  if(!sampleFn){toast('Add your API key on the Home tab first');return}
+  if(!navigator.onLine){toast('You’re offline');return}
+  const b=$('#topicBtn');b.disabled=true;b.textContent='Thinking…';
+  try{
+    const have=allCards().map(c=>c.g).join(', ');
+    const prompt=`You help an English speaker learn Modern Greek. ${learnerProfile()}\nGive 8 genuinely useful Modern Greek words or short phrases for the topic: "${topic}". Prefer everyday spoken Greek. Include the article for nouns (ο/η/το). Use correct accents. Skip anything in this list: ${have}.\nReply with only JSON: {"words":[{"g":"Greek","e":"short English meaning"}]}`;
+    let out;
+    const r=await sampleFn(prompt,{});out=JSON.parse(r.text.slice(r.text.indexOf('{'),r.text.lastIndexOf('}')+1));
+    const ws=(out&&out.words||[]).filter(w=>w&&typeof w.g==='string'&&typeof w.e==='string').slice(0,8);
+    let n=0;ws.forEach(w=>{if(addCard(w.g.slice(0,80),w.e.slice(0,120),topic.slice(0,30)))n++});
+    save();cur=null;renderReview();toast(n?`Added ${n} words about ${topic}`:'No new words this time');$('#topic').value='';
+  }catch(e){toast(e&&e.code==='rate_limited'?'Claude is busy, try again in a minute':'Couldn’t get words just now')}
+  b.disabled=false;b.textContent='Suggest';
+};
+
+/* ---------- tutor ---------- */
+const MODES={
+  build:{label:'Build sentences',hint:'Language Transfer style: you get an English sentence, work out the Greek, and your tutor explains the thinking.',start:'Give me my first sentence.',
+    sys:`You are a warm, sharp Modern Greek tutor in the spirit of the Language Transfer method: the learner builds sentences by thinking, not by memorising. Each turn: (1) if the learner just answered, say whether it works, show the natural Greek (with accents) and explain the WHY in one or two short lines (patterns, endings, word order, sound changes); praise good reasoning. (2) Then give ONE new English sentence to translate, slightly harder, recycling words they know and adding at most one new word or pattern, which you introduce with a hint. Accept Greeklish and missing accents without fuss; mention accents only when stress changes meaning. Keep the whole reply under 90 words. Plain text only, no markdown, no bullet symbols.`},
+  chat:{label:'Chat in Greek',hint:'A relaxed conversation in simple Greek. Your tutor adds English in brackets and fixes mistakes gently.',start:'Γεια! Let’s chat.',
+    sys:`You are a friendly conversation partner helping someone practise Modern Greek. Write in short, simple Modern Greek at the learner's level, then give the English in brackets underneath. If the learner made a mistake, first show the corrected version in one line starting with "✓ " and a few words on why. Ask one easy question each turn to keep the chat going, about everyday life, food, travel, Greece. Accept Greeklish. Keep replies under 80 words. Plain text, no markdown.`},
+  ask:{label:'Ask anything',hint:'Grammar, pronunciation, “how do I say…”, culture. Ask in English.',start:'',
+    sys:`You are an expert, plain-spoken Modern Greek teacher. Answer the learner's question clearly and briefly (under 150 words), with 1 to 3 short example sentences in Greek with English. Explain in the reasoning-first spirit of Language Transfer: show the pattern so they can work things out themselves. Plain text only, no markdown symbols.`}
+};
+let mode='build',busy=false,ctl=null;
+$('#modes').innerHTML=Object.entries(MODES).map(([k,m])=>`<button class="chip" data-k="${k}" aria-pressed="${k===mode}">${m.label}</button>`).join('');
+$('#modes').onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;mode=b.dataset.k;[...$('#modes').children].forEach(x=>x.setAttribute('aria-pressed',x===b));renderLog()};
+const hist=()=>S.chats[mode]||(S.chats[mode]=[]);
+function bubble(m,i){
+  const d=document.createElement('div');d.className='msg '+(m.role==='user'?'u':'a');
+  const t=document.createElement('div');t.textContent=m.content;d.appendChild(t);
+  if(m.role==='assistant'&&m.content){const tl=document.createElement('div');tl.className='tools';const b=document.createElement('button');b.type='button';b.textContent='▶ Hear the Greek';b.onclick=()=>{const gr=(m.content.match(/[Ͱ-Ͽἀ-῿][Ͱ-Ͽἀ-῿\s,.;!·'’-]*/g)||[]).join(' ').trim();gr?say(gr):toast('No Greek in this message')};tl.appendChild(b);d.appendChild(tl)}
+  return d;
+}
+function renderLog(){
+  const log=$('#log');log.innerHTML='';$('#modeHint').textContent=MODES[mode].hint;
+  const h=hist();
+  if(!h.length){const e=document.createElement('div');e.className='empty';e.textContent=sampleFn?(mode==='ask'?'Ask a question below, for example: why is it “θέλω να πάω” and not “θέλω πάω”?':'Tap Start, or just type a message.'):'The tutor needs an internet connection and an Anthropic API key (Home tab, Tutor setup). Or use the free version on claude.ai. Flashcards, quiz and alphabet work offline.';log.appendChild(e);
+    if(sampleFn&&MODES[mode].start){const b=document.createElement('button');b.className='btn pink';b.style.marginTop='10px';b.textContent='Start';b.onclick=()=>send(MODES[mode].start);log.appendChild(b)}}
+  h.forEach((m,i)=>log.appendChild(bubble(m,i)));
+}
+async function send(text){
+  text=text.trim();if(!text||busy)return;
+  if(!sampleFn){toast('Add your API key on the Home tab first');return}
+  if(!navigator.onLine){toast('You’re offline. Cards and quiz still work.');return}
+  busy=true;$('#send').disabled=true;
+  const h=hist();h.push({role:'user',content:text.slice(0,1500)});
+  const a={role:'assistant',content:''};renderLog();
+  const node=bubble(a);node.firstChild.textContent='…';$('#log').appendChild(node);node.scrollIntoView({block:'end',behavior:'smooth'});
+  const msgs=h.slice(-16).map(m=>({role:m.role,content:m.content}));
+  while(msgs.length&&msgs[0].role!=='user')msgs.shift();
+  msgs[0]={role:'user',content:`${MODES[mode].sys}\n\n${learnerProfile()}\n\n---\nLearner: ${msgs[0].content}`};
+  ctl=new AbortController();
+  try{
+    const r=await sampleFn(msgs,{cache:false,signal:ctl.signal,onText:({text})=>{node.firstChild.textContent=text}});
+    a.content=r.text.trim();h.push(a);earn(mode==='ask'?2:4);
+  }catch(e){h.pop();const st=e&&e.status;toast(st===401?'That API key was refused. Check it on the Home tab':st===429||st===529?'Claude is busy, try again shortly':st===400&&/credit/i.test(e.message||'')?'Your Anthropic account needs credit':e&&e.name==='AbortError'?'Stopped':'Something went wrong, try again')}
+  if(h.length>40)h.splice(0,h.length-40);
+  save();busy=false;$('#send').disabled=false;renderLog();$('#log').lastChild&&$('#log').lastChild.scrollIntoView({block:'end'});
+}
+$('#composer').onsubmit=e=>{e.preventDefault();const v=$('#inp').value;$('#inp').value='';$('#inp').style.height='';send(v)};
+$('#inp').oninput=e=>{e.target.style.height='auto';e.target.style.height=Math.min(160,e.target.scrollHeight)+'px'};
+$('#inp').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!/Mobi|Android/i.test(navigator.userAgent)){e.preventDefault();$('#composer').requestSubmit()}};
+$('#newChat').onclick=()=>{if(busy)return;S.chats[mode]=[];save();renderLog()};
+
+/* ---------- quiz ---------- */
+let Q=null,qKind='mix';
+const kinds=[['mix','Mixed'],['g2e','Greek → English'],['e2g','English → Greek'],['abc','Letters']];
+$('#qkind').innerHTML=kinds.map(([k,l])=>`<button class="chip" data-k="${k}" aria-pressed="${k===qKind}">${l}</button>`).join('');
+$('#qkind').onclick=e=>{const b=e.target.closest('button');if(!b)return;qKind=b.dataset.k;[...$('#qkind').children].forEach(x=>x.setAttribute('aria-pressed',x===b));Q=null;renderQuizStart()};
+function makeQ(kind){
+  if(kind==='abc'){const L=shuffle(LETTERS);const a=L[0];return{prompt:a[0],sub:'What sound does this letter make?',ans:a[2],opts:shuffle([a[2],...L.slice(1).filter(x=>x[2]!==a[2]).slice(0,3).map(x=>x[2])]),say:a[3],el:true}}
+  const seen=allCards().filter(c=>S.srs[c.g]);const pool=seen.length>=8?seen:allCards().slice(0,40);
+  const c=shuffle(pool)[0];const others=shuffle(allCards().filter(x=>x.g!==c.g&&x.e!==c.e)).slice(0,3);
+  if(kind==='g2e')return{prompt:c.g,sub:'What does this mean?',ans:c.e,opts:shuffle([c.e,...others.map(x=>x.e)]),say:c.g,el:true};
+  return{prompt:c.e,sub:'How do you say this in Greek?',ans:c.g,opts:shuffle([c.g,...others.map(x=>x.g)]),say:c.g,el:false,optEl:true};
+}
+function renderQuizStart(){
+  $('#quizBox').innerHTML=`<div class="card"><h3>10 quick questions</h3><p class="mute">Questions come from words you’ve met in your cards, so the quiz grows with you.</p><button class="btn pink" id="qGo" style="margin-top:8px">Start quiz</button></div>`;
+  $('#qGo').onclick=()=>{Q={i:0,score:0,items:Array.from({length:10},()=>makeQ(qKind==='mix'?shuffle(['g2e','e2g','g2e','abc'])[0]:qKind))};renderQ()};
+}
+function renderQ(){
+  const box=$('#quizBox');
+  if(Q.i>=Q.items.length){const s=Q.score;box.innerHTML=`<div class="card"><h3>${s} out of 10</h3><p>${s>=9?'Εξαιρετικά! Excellent.':s>=6?'Μπράβο! Solid work.':'Σιγά σιγά. Little by little, it sticks.'}</p><p class="mute small">+${s*2} XP</p><button class="btn pink" id="qAgain" style="margin-top:8px">Another round</button></div>`;earn(s*2);$('#qAgain').onclick=()=>{Q=null;renderQuizStart();$('#qGo').click()};return}
+  const q=Q.items[Q.i];
+  box.innerHTML=`<div class="mute small">Question ${Q.i+1} of 10 · ${Q.score} right</div><div class="bar"><b style="width:${Q.i*10}%"></b></div>
+  <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div class="q" ${q.el?'lang="el"':''}>${esc(q.prompt)}</div>${q.el?`<button class="spk sm" id="qS" aria-label="Hear it">${SPK}</button>`:''}</div>
+  <div class="mute">${esc(q.sub)}</div>
+  <div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-i="${i}" ${q.optEl?'lang="el"':''}>${esc(o)}</button>`).join('')}</div>`;
+  if(q.el)$('#qS').onclick=()=>say(q.say);
+  box.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+    const ok=q.opts[+b.dataset.i]===q.ans;if(ok)Q.score++;
+    box.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(q.opts[+x.dataset.i]===q.ans)x.classList.add('right')});
+    if(!ok)b.classList.add('wrong');say(q.say);
+    setTimeout(()=>{Q.i++;renderQ()},ok?900:1800);
+  });
+}
+
+/* ---------- alphabet ---------- */
+$('#abc').innerHTML=LETTERS.map((l,i)=>`<button class="L" data-w="${esc(l[3])}"><span class="g" lang="el">${esc(l[0])}</span><span class="n" lang="el">${esc(l[1])}</span><span class="s">${esc(l[2])}</span><span class="e"><b lang="el">${esc(l[3])}</b> · ${esc(l[4])}</span></button>`).join('');
+$('#pairs').innerHTML=PAIRS.map(p=>`<button class="L" data-w="${esc(p[2])}"><span class="g" lang="el">${esc(p[0])}</span><span class="s">${esc(p[1])}</span><span class="e"><b lang="el">${esc(p[2])}</b> · ${esc(p[3])}</span></button>`).join('');
+document.querySelectorAll('.L').forEach(b=>b.onclick=()=>say(b.dataset.w));
+
+/* ---------- Claude via the user's own API key ---------- */
+const KEYS='greek-tutor-key',MKEY='greek-tutor-model';
+let sdk=null;
+async function client(key){
+  if(!sdk){const m=await import('https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.12.0/+esm');sdk=m.default||m.Anthropic}
+  return new sdk({apiKey:key,dangerouslyAllowBrowser:true});
+}
+function makeSample(key){
+  const fn=async(input,opts={})=>{
+    const c=await client(key);
+    const messages=typeof input==='string'?[{role:'user',content:input}]:input;
+    const model=(()=>{try{return localStorage.getItem(MKEY)}catch(e){return null}})()||'claude-opus-5-5';
+    const req={model,max_tokens:16000,messages,output_config:{effort:'low'}};
+    if(model!=='claude-haiku-5-5'){req.betas=['server-side-fallback-2026-07-01'];req.fallbacks='default'}
+    const stream=model!=='claude-haiku-5-5'?c.beta.messages.stream(req,{signal:opts.signal}):c.messages.stream(req,{signal:opts.signal});
+    let text='';stream.on('text',d=>{text+=d;opts.onText&&opts.onText({text})});
+    const msg=await stream.finalMessage();
+    if(msg.stop_reason==='refusal'&&!text)throw Object.assign(new Error('refused'),{status:0});
+    return{text:msg.content.filter(b=>b.type==='text').map(b=>b.text).join('')||text};
+  };
+  return fn;
+}
+function loadKey(){let k='';try{k=localStorage.getItem(KEYS)||'';$('#model').value=localStorage.getItem(MKEY)||'claude-opus-5-5'}catch(e){}
+  $('#apiKey').value=k?k.slice(0,10)+'…'+k.slice(-4):'';$('#apiKey').dataset.set=k?'1':'';sampleFn=k?makeSample(k):null;renderLog()}
+$('#apiKey').onfocus=e=>{if(e.target.dataset.set){e.target.value='';e.target.dataset.set=''}};
+$('#keySave').onclick=()=>{const k=$('#apiKey').value.trim();if(!/^sk-ant-/.test(k)){toast('That doesn’t look like an Anthropic key (sk-ant-…)');return}try{localStorage.setItem(KEYS,k)}catch(e){}loadKey();toast('Key saved on this device')};
+$('#keyClear').onclick=()=>{try{localStorage.removeItem(KEYS)}catch(e){}loadKey();toast('Key removed')};
+$('#model').onchange=e=>{try{localStorage.setItem(MKEY,e.target.value)}catch(err){}};
+
+/* ---------- backup code ---------- */
+const enc=o=>'GT1'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+const dec=t=>{t=t.trim().replace(/\s+/g,'');if(!t.startsWith('GT1'))throw 0;return JSON.parse(decodeURIComponent(escape(atob(t.slice(3)))))};
+$('#bkCopy').onclick=async()=>{const code=enc(S);try{await navigator.clipboard.writeText(code);toast('Backup code copied')}catch(e){$('#bkIn').value=code;$('#bkIn').select();toast('Copy the code from the box below')}};
+$('#bkLoad').onclick=()=>{
+  const b=$('#bkLoad');let d;try{d=dec($('#bkIn').value)}catch(e){$('#bkMsg').textContent='That code isn’t valid. Copy it again in full.';return}
+  if(!d||typeof d!=='object'||!d.srs){$('#bkMsg').textContent='That code isn’t valid.';return}
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to replace progress here';$('#bkMsg').textContent=Object.keys(d.srs).length+' cards in that backup';return}
+  S=Object.assign(blank(),d);save();cur=null;Q=null;fillSettings();renderStats();renderLog();b.dataset.sure='';b.textContent='Restore';$('#bkIn').value='';$('#bkMsg').textContent='Restored.';toast('Progress restored')
+};
+
+/* ---------- install ---------- */
+let deferred=null;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(!standalone){
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  if(ios){$('#installCard').hidden=false;$('#installHow').textContent='In Safari, tap the Share button, then “Add to Home Screen”. It then opens like an app, even with no signal.'}
+}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('#installCard').hidden=false;$('#installBtn').hidden=false});
+$('#installBtn').onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$('#installCard').hidden=true};
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+addEventListener('online',()=>$('#saved').textContent='Saved on this phone');addEventListener('offline',()=>$('#saved').textContent='Offline · saved on this phone');
+
+/* ---------- boot ---------- */
+fillSettings();renderStats();route();loadKey();
+if(!navigator.onLine)$('#saved').textContent='Offline · saved on this phone';
+}
+</script>
+</body>
+</html>
